@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>What Time Do You?</title>
+<style>
+:root{--blue:#6179ee;--blue2:#405bd5;--orange:#ff9b45;--green:#25c875;--purple:#8150b7;--ink:#292929;--soft:#f6f7ff}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:"Comic Sans Neue","Comic Sans MS",ui-rounded,system-ui,cursive;color:var(--ink);background:#fff}
+body{overscroll-behavior:none}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+#app{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 18px 24px;position:relative}
+.score{position:fixed;top:12px;z-index:10;border:0;border-radius:10px;padding:7px 12px;min-width:0;text-align:center;background:#fff;box-shadow:none;font-weight:900;font-size:21px;white-space:nowrap}
+.score small{display:none}
+.score strong{font-size:21px}
+#score1{left:12px;border-color:var(--blue);color:var(--blue2)}
+#score2{right:12px;border-color:var(--orange);color:#df7622}
+#teacher{position:fixed;bottom:10px;right:10px;border:0;background:#eeeeF5;border-radius:50%;width:42px;height:42px;font-size:20px;z-index:20}
+.screen{display:none;width:min(1100px,100%);min-height:calc(100vh - 38px);padding-top:68px;align-items:center;flex-direction:column}
+.screen.active{display:flex}
+h1{font-size:clamp(30px,4vw,48px);margin:0 0 8px;text-align:center;color:#303030}
+h2{font-size:clamp(24px,3vw,34px);text-align:center;margin:4px 0 16px}
+.target{font-size:clamp(26px,3.5vw,39px);font-weight:900;text-align:center;margin:0 0 22px;line-height:1.25}
+.activity{color:var(--blue2);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
+.sub{font-size:16px;color:#777;margin:0 0 12px}
+.wheel-wrap{position:relative;width:min(66vw,480px);height:min(66vw,480px);min-width:280px;min-height:280px;margin:12px auto 14px}
+.wheel{position:absolute;inset:0;border-radius:50%;border:10px solid #343434;background:conic-gradient(#f9c85a 0deg 45deg,#78c9f5 45deg 90deg,#f58e9b 90deg 135deg,#9fdb92 135deg 180deg,#b89af1 180deg 225deg,#ffb56f 225deg 270deg,#76d7c4 270deg 315deg,#f4a6d5 315deg 360deg);transition:transform 4s cubic-bezier(.12,.75,.12,1);box-shadow:0 9px 0 #0000001b;overflow:hidden}
+.wheel img{position:absolute;width:82px;height:82px;object-fit:contain;left:calc(50% - 41px);top:calc(50% - 41px);padding:0;border:0;border-radius:0;background:transparent;filter:drop-shadow(0 3px 3px #0005)}
+.wheel img:nth-child(1){transform:rotate(22.5deg) translateY(-142px) rotate(-22.5deg)}
+.wheel img:nth-child(2){transform:rotate(67.5deg) translateY(-142px) rotate(-67.5deg)}
+.wheel img:nth-child(3){transform:rotate(112.5deg) translateY(-142px) rotate(-112.5deg)}
+.wheel img:nth-child(4){transform:rotate(157.5deg) translateY(-142px) rotate(-157.5deg)}
+.wheel img:nth-child(5){transform:rotate(202.5deg) translateY(-142px) rotate(-202.5deg)}
+.wheel img:nth-child(6){transform:rotate(247.5deg) translateY(-142px) rotate(-247.5deg)}
+.wheel img:nth-child(7){transform:rotate(292.5deg) translateY(-142px) rotate(-292.5deg)}
+.wheel img:nth-child(8){transform:rotate(337.5deg) translateY(-142px) rotate(-337.5deg)}
+.pointer{position:absolute;z-index:3;top:-8px;left:calc(50% - 22px);width:0;height:0;border-left:22px solid transparent;border-right:22px solid transparent;border-top:43px solid #333;filter:drop-shadow(0 2px 1px #fff)}
+.spin-btn,.next-btn{border:0;border-radius:999px;background:var(--green);color:#fff;font-size:24px;font-weight:900;padding:14px 48px;box-shadow:0 5px 0 #159b58}
+.spin-btn:active,.next-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #159b58}
+button:disabled{opacity:.45;cursor:not-allowed}
+.popover{position:fixed;inset:0;background:#0008;z-index:30;display:none;align-items:center;justify-content:center;padding:20px}
+.popover.show{display:flex}
+.popup-card{background:white;border-radius:28px;padding:24px 30px;text-align:center;width:min(440px,95vw);box-shadow:0 15px 50px #0004;animation:pop .25s ease-out}
+.popup-card img{width:190px;height:165px;object-fit:contain}
+.popup-card h2{color:var(--blue2);font-size:32px;margin:8px 0}
+.popup-card button{margin-top:12px}
+@keyframes pop{from{transform:scale(.75);opacity:0}to{transform:scale(1);opacity:1}}
+/* Time builder */
+.time-panel{width:100%;max-width:1050px;text-align:center;margin-top:0}
+.digital-label{font-weight:900;color:var(--blue);margin:4px 0 7px;font-size:18px}
+.digital{display:inline-block;background:#050505;border:5px solid #333;border-radius:12px;color:#00f51b;font-family:monospace;letter-spacing:4px;font-size:clamp(25px,4vw,37px);padding:10px 30px;min-width:255px;margin-bottom:16px}
+.group-label{font-weight:900;color:var(--purple);margin:8px 0 12px;font-size:17px}
+.choices{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 auto 13px}
+.choice{border:2px solid #5d75ff;border-radius:10px;background:#fff;padding:10px 13px;min-width:52px;font-weight:800;font-size:15px;color:#333}
+.choice.selected{background:#687df0;color:#fff;border-color:#687df0}
+.am-pm .choice{min-width:58px}
+.time-preview{font-size:23px;font-weight:900;margin:4px 0 14px;color:#333}
+.time-preview span{color:var(--blue2)}
+/* Slide 3 */
+.speaking-card{width:min(900px,100%);border:3px solid #e8eaff;border-radius:24px;padding:22px 18px;text-align:center;background:#fcfcff}
+.answer-line{font-size:clamp(27px,4vw,42px);font-weight:900;margin:22px 0 30px;line-height:1.35}
+.blank{display:inline-block;min-width:190px;border-bottom:4px solid #555;height:1em;vertical-align:baseline}
+.truth-buttons{display:flex;justify-content:center;gap:26px;margin:8px 0 10px}
+.choice-row{display:flex;align-items:center;justify-content:center;gap:18px;margin:8px auto}
+.row-label{font-size:20px;font-weight:1000;color:#555;min-width:32px}
+.choice-row .truth-btn{width:clamp(120px,17vw,160px);height:clamp(92px,13vw,116px);font-size:clamp(30px,4vw,43px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.choice-caption{font-size:clamp(13px,1.6vw,17px);font-weight:900;line-height:1.1}
+#student1Row{border-top:2px dashed #e1e3f5;padding-top:10px;margin-top:12px}
+.revealed-answer{font-size:clamp(20px,2.8vw,27px);font-weight:900;color:#333;margin-top:12px;line-height:1.5}
+.revealed-answer .digital-answer{display:inline-block;font-family:monospace;background:#050505;color:#00f51b;border-radius:7px;padding:4px 10px;margin-left:8px;letter-spacing:2px;font-size:.9em}
+.truth-btn{width:clamp(120px,20vw,180px);height:clamp(100px,17vw,145px);border:0;border-radius:24px;font-size:clamp(34px,5vw,52px);font-weight:1000;color:#fff;box-shadow:0 7px 0 #0002}
+.truth-btn.check{background:#25c875}.truth-btn.cross{background:#f06464}
+.truth-btn.chosen{outline:7px solid #333;outline-offset:3px;transform:scale(.96)}
+.speaker-label{display:inline-block;color:var(--orange);font-size:.72em;margin-right:8px;white-space:nowrap}
+.result{font-size:clamp(22px,3vw,30px);font-weight:900;min-height:40px;margin:14px 0;color:var(--purple)}
+.round-footer{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.small-btn{border:2px solid #687df0;border-radius:13px;background:white;color:#465ed1;padding:11px 20px;font-weight:900}
+.hidden{display:none!important}
+.modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:40;padding:15px}
+.modal.show{display:flex}
+.modal-box{background:white;border-radius:22px;padding:22px;max-width:470px;width:100%;box-shadow:0 12px 40px #0004}
+.modal-box h2{margin-top:0}
+.modal-box label{display:block;margin:10px 0;font-weight:800}
+.modal-box input{font:inherit;padding:8px;border:2px solid #ddd;border-radius:8px;width:110px}
+.modal-box button{margin:8px 6px 0 0}
+#roundDone{font-size:clamp(27px,4vw,40px);font-weight:1000;color:var(--green);text-align:center;margin:12px}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:10px;height:16px;background:hsl(var(--h),85%,60%);animation:fall 2.5s linear forwards;left:var(--x);transform:rotate(var(--r))}
+@keyframes fall{to{top:110vh;transform:translateX(80px) rotate(800deg)}}
+@media(max-width:650px){#app{padding:8px 10px 20px}.score{top:7px;min-width:100px;padding:5px 8px}.score small{font-size:11px}.score strong{font-size:19px}.screen{padding-top:68px}.wheel-wrap{width:min(78vw,380px);height:min(78vw,380px)}.wheel img{width:64px;height:64px;left:calc(50% - 32px);top:calc(50% - 32px)}.wheel img{width:60px;height:60px;left:calc(50% - 30px);top:calc(50% - 30px)}
+.wheel img:nth-child(1){transform:rotate(22.5deg) translateY(-112px) rotate(-22.5deg)}
+.wheel img:nth-child(2){transform:rotate(67.5deg) translateY(-112px) rotate(-67.5deg)}
+.wheel img:nth-child(3){transform:rotate(112.5deg) translateY(-112px) rotate(-112.5deg)}
+.wheel img:nth-child(4){transform:rotate(157.5deg) translateY(-112px) rotate(-157.5deg)}
+.wheel img:nth-child(5){transform:rotate(202.5deg) translateY(-112px) rotate(-202.5deg)}
+.wheel img:nth-child(6){transform:rotate(247.5deg) translateY(-112px) rotate(-247.5deg)}
+.wheel img:nth-child(7){transform:rotate(292.5deg) translateY(-112px) rotate(-292.5deg)}
+.wheel img:nth-child(8){transform:rotate(337.5deg) translateY(-112px) rotate(-337.5deg)}
+.choice{padding:8px 9px;font-size:13px}.speaking-card{padding:16px 10px}.target{margin-bottom:15px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="score" id="score1">S1 - <strong id="s1">0</strong></div>
+  <div class="score" id="score2">S2 - <strong id="s2">0</strong></div>
+
+  <section class="screen active" id="screen1">
+    <h1>What time do you?</h1>
+    <div class="wheel-wrap">
+      <div class="pointer"></div>
+      <div class="wheel" id="wheel">
+        <img src="https://i.postimg.cc/MKzQbX6z/kitty_get_up.png" alt="">
+        <img src="https://i.postimg.cc/PrdwzNXX/kitty_have_breakfast.png" alt="">
+        <img src="https://i.postimg.cc/PrK86hJL/orion_have_lunch.png" alt="">
+        <img src="https://i.postimg.cc/Wbsk6tNG/orion_have_dinner.png" alt="">
+        <img src="https://i.postimg.cc/QxjTkV89/orion_do_homework.png" alt="">
+        <img src="https://i.postimg.cc/jdR7QCxt/kitty_goes_to_bed.png" alt="">
+        <img src="https://i.postimg.cc/m2THNhLH/orion_go_home.png" alt="">
+        <img src="https://i.postimg.cc/fTM9jkzW/kitty_go_to_school.png" alt="">
+      </div>
+    </div>
+    <button class="spin-btn" id="spin">SPIN</button>
+  </section>
+
+  <section class="screen" id="screen2">
+    <div class="target">What time do you <span class="activity" id="questionActivity">________</span>?</div>
+    <div class="time-panel">
+      <div class="digital-label">Digital Clock</div>
+      <div class="digital" id="digital">00:00</div>
+      <div class="group-label">Hour (in words)</div>
+      <div class="choices" id="hours"></div>
+      <div class="group-label">Minutes (in words)</div>
+      <div class="choices" id="minutes"></div>
+      <div class="group-label">AM / PM</div>
+      <div class="choices am-pm" id="periods"></div>
+      <div class="time-preview">I <span id="previewActivity">________</span> at <span id="previewTime">________</span>.</div>
+      <button class="next-btn" id="timeDone">Next</button>
+    </div>
+  </section>
+
+  <section class="screen" id="screen3">
+    <div class="speaking-card">
+      <div class="target"><span class="speaker-label" id="questionSpeaker">S2:</span> What time do you <span class="activity" id="askActivity">________</span>?</div>
+      <div class="answer-line"><span class="speaker-label" id="answerSpeaker">S1:</span> I <span class="activity" id="answerActivity">________</span> at <span class="blank"></span>.</div>
+      <div class="choice-row">
+        <div class="row-label" id="guessRowLabel">S2</div>
+        <div class="truth-buttons">
+          <button class="truth-btn check" id="guessTruth" aria-label="Student 2 truth">✓<span class="choice-caption">Truth 真話</span></button>
+          <button class="truth-btn cross" id="guessLie" aria-label="Student 2 lie">✕<span class="choice-caption">Lie 說謊</span></button>
+        </div>
+      </div>
+      <div class="choice-row hidden" id="student1Row">
+        <div class="row-label" id="answerRowLabel">S1</div>
+        <div class="truth-buttons">
+          <button class="truth-btn check" id="confirmTruth" aria-label="Student 1 truth">✓<span class="choice-caption">Truth 真話</span></button>
+          <button class="truth-btn cross" id="confirmLie" aria-label="Student 1 lie">✕<span class="choice-caption">Lie 說謊</span></button>
+        </div>
+      </div>
+      <div class="result" id="result"></div>
+      <div class="round-footer"><button class="small-btn hidden" id="nextRound">NEXT ROUND</button></div>
+    </div>
+  </section>
+  <button id="teacher" title="Teacher settings">⚙</button>
+</div>
+
+<div class="popover" id="activityPopup">
+  <div class="popup-card">
+    <div class="sub">Your activity is...</div>
+    <img id="popupImage" src="" alt="">
+    <h2 id="popupName"></h2>
+    <button class="next-btn" id="popupContinue">Continue</button>
+  </div>
+</div>
+
+<div class="modal" id="teacherModal">
+  <div class="modal-box">
+    <h2>Teacher settings</h2>
+    <div id="referenceSettings"></div>
+    <label>Student 1 score <input id="editS1" type="number" min="0"></label>
+    <label>Student 2 score <input id="editS2" type="number" min="0"></label>
+    <label><input id="soundToggle" type="checkbox" checked style="width:auto"> Sound effects</label>
+    <button class="small-btn" id="saveSettings">Save</button>
+    <button class="small-btn" id="resetScores">Reset scores</button>
+    <button class="small-btn" id="restartGame">Restart game</button>
+    <button class="small-btn" id="closeSettings">Close</button>
+  </div>
+</div>
+<div class="confetti" id="confetti"></div>
+
+<script>
+const activities = [
+ {name:"get up", label:"Get up", img:"https://i.postimg.cc/MKzQbX6z/kitty_get_up.png", ref:[7,0,"AM"]},
+ {name:"have breakfast",label:"Have breakfast",img:"https://i.postimg.cc/PrdwzNXX/kitty_have_breakfast.png",ref:[7,30,"AM"]},
+ {name:"have lunch",label:"Have lunch",img:"https://i.postimg.cc/PrK86hJL/orion_have_lunch.png",ref:[12,0,"PM"]},
+ {name:"have dinner",label:"Have dinner",img:"https://i.postimg.cc/Wbsk6tNG/orion_have_dinner.png",ref:[6,30,"PM"]},
+ {name:"do my homework",question:"do your homework",label:"Do my homework",img:"https://i.postimg.cc/QxjTkV89/orion_do_homework.png",ref:[5,0,"PM"]},
+ {name:"go to bed",label:"Go to bed",img:"https://i.postimg.cc/jdR7QCxt/kitty_goes_to_bed.png",ref:[9,0,"PM"]},
+ {name:"go home",label:"Go home",img:"https://i.postimg.cc/m2THNhLH/orion_go_home.png",ref:[4,0,"PM"]},
+ {name:"go to school",label:"Go to school",img:"https://i.postimg.cc/fTM9jkzW/kitty_go_to_school.png",ref:[8,0,"AM"]}
+];
+const hourWords=["one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve"];
+const minuteWords=["five","ten","fifteen","twenty","twenty-five","thirty","thirty-five","forty","forty-five","fifty","fifty-five","o'clock"];
+const minuteVals=[5,10,15,20,25,30,35,40,45,50,55,0];
+let score=[0,0], round=1, current=null, used=[], spinRotation=0, selected={hour:null,minute:null,period:null};
+let chooser=0, guesser=1, guess=null, answerTruth=false, soundOn=true, referenceOverrides={};
+const $=id=>document.getElementById(id);
+function showScreen(n){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));$("screen"+n).classList.add("active")}
+function updateScores(){$("s1").textContent=score[0];$("s2").textContent=score[1]}
+function playTone(freq=600,dur=.12){if(!soundOn)return;try{let c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=freq;g.gain.value=.06;o.start();g.gain.exponentialRampToValueAtTime(.001,c.currentTime+dur);o.stop(c.currentTime+dur)}catch(e){}}
+function wordsForTime(t){if(!t||t.hour==null||t.minute==null||!t.period)return "________";let h=t.hour===12?12:t.hour;let m=t.minute;let phrase=`${hourWords[h-1]} ${m===0?"o'clock":minuteWords[minuteVals.indexOf(m)]}`;return m===0?phrase:`${phrase} ${t.period}`;}
+function digitalForTime(t){if(!t||t.hour==null||t.minute==null||!t.period)return "00:00";return `${String(t.hour).padStart(2,"0")}:${String(t.minute).padStart(2,"0")} ${t.period}`;}
+function renderTime(){
+ $("digital").textContent=digitalForTime(selected);
+ document.querySelectorAll("#hours .choice").forEach(b=>b.classList.toggle("selected",+b.dataset.val===selected.hour));
+ document.querySelectorAll("#minutes .choice").forEach(b=>b.classList.toggle("selected",+b.dataset.val===selected.minute));
+ document.querySelectorAll("#periods .choice").forEach(b=>b.classList.toggle("selected",b.dataset.val===selected.period));
+ $("previewTime").textContent=wordsForTime(selected);
+}
+function makeChoices(){
+ $("hours").innerHTML=hourWords.map((w,i)=>`<button class="choice" data-val="${i+1}">${w}</button>`).join("");
+ $("minutes").innerHTML=minuteWords.map((w,i)=>`<button class="choice" data-val="${minuteVals[i]}">${w}</button>`).join("");
+ $("periods").innerHTML=["AM","PM"].map(p=>`<button class="choice" data-val="${p}">${p}</button>`).join("");
+ $("hours").addEventListener("click",e=>{let b=e.target.closest("button");if(!b)return;selected.hour=+b.dataset.val;renderTime()});
+ $("minutes").addEventListener("click",e=>{let b=e.target.closest("button");if(!b)return;selected.minute=+b.dataset.val;renderTime()});
+ $("periods").addEventListener("click",e=>{let b=e.target.closest("button");if(!b)return;selected.period=b.dataset.val;renderTime()});
+}
+function startSpin(){
+ if(used.length===activities.length)used=[];
+ const available=activities.map((a,i)=>i).filter(i=>!used.includes(i));
+ const idx=available[Math.floor(Math.random()*available.length)];
+ current=activities[idx];
+ used.push(idx);
+
+ // The eight pictures are centered in eight 45-degree wedges.
+ // Match the selected picture's center angle to the fixed top pointer.
+ const pictureCenterAngle=22.5+(idx*45);
+ const targetWheelAngle=(360-pictureCenterAngle)%360;
+ const currentWheelAngle=((spinRotation%360)+360)%360;
+ const alignmentTurn=(targetWheelAngle-currentWheelAngle+360)%360;
+
+ $("spin").disabled=true;
+ playTone(220,.25);
+ spinRotation += 1800 + alignmentTurn;
+ $("wheel").style.transform=`rotate(${spinRotation}deg)`;
+
+ // Open the popup only after the wheel has stopped on the chosen picture.
+ setTimeout(()=>{
+   playTone(850,.25);
+   $("popupImage").src=current.img;
+   $("popupName").textContent=current.label;
+   $("activityPopup").classList.add("show");
+   $("spin").disabled=false;
+ },4100);
+}
+function prepareRound(){
+ chooser=(round%2===1)?0:1;guesser=1-chooser;guess=null;
+ $("questionActivity").textContent=current.question||current.name;$("previewActivity").textContent=current.name;
+ $("askActivity").textContent=current.question||current.name;$("answerActivity").textContent=current.name;
+ selected={hour:null,minute:null,period:null};
+ renderTime();$("result").textContent="";$("nextRound").classList.add("hidden");
+ $("questionSpeaker").textContent=`S${guesser+1}:`;$("answerSpeaker").textContent=`S${chooser+1}:`;$("guessRowLabel").textContent=`S${guesser+1}`;$("answerRowLabel").textContent=`S${chooser+1}`;
+ $("student1Row").classList.add("hidden");
+ $("guessTruth").classList.remove("chosen");$("guessLie").classList.remove("chosen");
+ $("confirmTruth").classList.remove("chosen");$("confirmLie").classList.remove("chosen");
+ student2Guess=null;student1TruthChoice=null;revealCompleted=false;
+ $("timeDone").textContent=chooser===0?"Next":"Next";
+}
+$("spin").addEventListener("click",startSpin);
+$("popupContinue").addEventListener("click",()=>{
+ $("activityPopup").classList.remove("show");
+ $("previewActivity").textContent=current.name;
+ $("questionActivity").textContent=current.question||current.name;
+ $("askActivity").textContent=current.question||current.name;
+ $("answerActivity").textContent=current.name;
+ prepareRound();
+ showScreen(2);
+});
+$("timeDone").addEventListener("click",()=>{
+ if(selected.hour==null||selected.minute==null||selected.period==null){playTone(220,.2);return}
+ const ref=referenceOverrides[current.name]||current.ref;
+ answerTruth=(selected.hour===ref[0]&&selected.minute===ref[1]&&selected.period===ref[2]);
+ showScreen(3);
+});
+let student2Guess=null, student1TruthChoice=null, revealCompleted=false;
+function selectGuess(val){
+ if(student2Guess!==null)return;
+ student2Guess=val;
+ $("guessTruth").classList.toggle("chosen",val==="truth");
+ $("guessLie").classList.toggle("chosen",val==="lie");
+ $("student1Row").classList.remove("hidden");
+ playTone(500,.12);
+}
+$("guessTruth").addEventListener("click",()=>selectGuess("truth"));
+$("guessLie").addEventListener("click",()=>selectGuess("lie"));
+function selectStudent1Truth(val){
+ if(student2Guess===null||student1TruthChoice!==null)return;
+ student1TruthChoice=val;
+ $("confirmTruth").classList.toggle("chosen",val==="truth");
+ $("confirmLie").classList.toggle("chosen",val==="lie");
+ playTone(700,.12);
+ revealRound();
+}
+$("confirmTruth").addEventListener("click",()=>selectStudent1Truth("truth"));
+$("confirmLie").addEventListener("click",()=>selectStudent1Truth("lie"));
+function revealRound(){
+ if(student2Guess===null||student1TruthChoice===null||revealCompleted)return;
+ revealCompleted=true;
+ const correct=(student2Guess===student1TruthChoice);
+ if(correct){score[guesser]+=10;$("result").textContent="✓ +10";playTone(950,.3)}
+ else{$("result").textContent="✕ 0";playTone(260,.25)}
+ updateScores();
+ const spoken=wordsForTime(selected), digital=digitalForTime(selected);
+ const actualTruth=answerTruth?"TRUTH 真話":"LIE 說謊";
+ $("result").innerHTML+=`<div class="revealed-answer">I ${current.name} at ${spoken}. <span class="digital-answer">${digital}</span><br>${actualTruth}</div>`;
+ $("nextRound").classList.remove("hidden");
+}
+function referenceText(){let r=referenceOverrides[current.name]||current.ref;return wordsForTime({hour:r[0],minute:r[1],period:r[2]})}
+$("nextRound").addEventListener("click",()=>{
+ round++;
+ if(round>7){showFinal();return}
+ $("spin").disabled=false;$("wheel").style.transform="rotate(0deg)";spinRotation=0;
+ showScreen(1);
+});
+function showFinal(){
+ $("screen1").innerHTML=`<h1>ROUND COMPLETE!</h1><h2>Final Scores</h2><div class="speaking-card"><h2>STUDENT 1: ${score[0]} POINTS</h2><h2>STUDENT 2: ${score[1]} POINTS</h2><div class="result">${score[0]===score[1]?"IT'S A DRAW! BOTH ARE CHAMPIONS!":score[0]>score[1]?"STUDENT 1 WINS!":"STUDENT 2 WINS!"}</div><button class="next-btn" onclick="playAgain()">PLAY AGAIN</button><button class="small-btn" onclick="resetAll()">RESET SCORES</button></div>`;
+ showScreen(1);confetti();playTone(1000,.5);
+}
+function playAgain(){round=1;used=[];score=[0,0];updateScores();location.reload()}
+function resetAll(){score=[0,0];updateScores();round=1;used=[];location.reload()}
+function confetti(){let c=$("confetti");c.innerHTML="";for(let i=0;i<80;i++){let el=document.createElement("i");el.style.setProperty("--x",Math.random()*100+"vw");el.style.setProperty("--h",Math.random()*360);el.style.setProperty("--r",Math.random()*360+"deg");el.style.animationDelay=Math.random()+"s";c.appendChild(el)}setTimeout(()=>c.innerHTML="",3500)}
+// Teacher settings
+$("teacher").addEventListener("click",()=>{
+ $("editS1").value=score[0];$("editS2").value=score[1];$("soundToggle").checked=soundOn;
+ $("referenceSettings").innerHTML=activities.map((a,i)=>{let r=referenceOverrides[a.name]||a.ref;return `<label>${a.label}: <input type="text" data-ref="${i}" value="${String(r[0]).padStart(2,"0")}:${String(r[1]).padStart(2,"0")} ${r[2]}" style="width:130px"></label>`}).join("");
+ $("teacherModal").classList.add("show");
+});
+$("saveSettings").addEventListener("click",()=>{
+ score=[Math.max(0,+$("editS1").value||0),Math.max(0,+$("editS2").value||0)];soundOn=$("soundToggle").checked;
+ document.querySelectorAll("[data-ref]").forEach(inp=>{let m=inp.value.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);if(m){let a=activities[+inp.dataset.ref];referenceOverrides[a.name]=[+m[1],+m[2],m[3].toUpperCase()]}})
+ updateScores();$("teacherModal").classList.remove("show");
+});
+$("resetScores").addEventListener("click",()=>{score=[0,0];updateScores()});
+$("restartGame").addEventListener("click",()=>{round=1;used=[];score=[0,0];updateScores();$("teacherModal").classList.remove("show");$("wheel").style.transform="rotate(0deg)";spinRotation=0;showScreen(1)});
+$("closeSettings").addEventListener("click",()=>$("teacherModal").classList.remove("show"));
+makeChoices();selected={hour:null,minute:null,period:null};renderTime();updateScores();
+</script>
+</body>
+</html>
